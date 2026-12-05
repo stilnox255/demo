@@ -93,6 +93,15 @@ class JsonConsoleLoggingConfigTest {
     }
 
     @Test
+    void otelCarriesTracesOnlyNotMetricsOrLogs() {
+        assertEquals("false", applicationProperties.getProperty("quarkus.otel.metrics.enabled"),
+                "metrics go to Prometheus through Micrometer; OTel metrics on top would collect everything twice");
+        assertEquals("false", applicationProperties.getProperty("quarkus.otel.logs.enabled"),
+                "logs go to the collector over syslog; OTel logs would ship a second copy to an OTLP endpoint"
+                        + " that does not exist");
+    }
+
+    @Test
     void environmentsWithoutACollectorExportNoTraces() {
         for (String profile : new String[]{"dev", "test"}) {
             assertEquals("none", applicationProperties.getProperty("%" + profile + ".quarkus.otel.traces.exporter"),
