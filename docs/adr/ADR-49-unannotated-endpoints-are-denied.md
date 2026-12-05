@@ -35,9 +35,9 @@ What it does in 4.0.1, read from the config model and the deployment processors 
   `@Authenticated`, `@PermissionsAllowed` or an `@AuthorizationPolicy` counts, and
   a class-level annotation covers all of its methods.
 - A denied request is answered like a failed `@RolesAllowed`: 401 for an anonymous
-  caller, 403 for an authenticated one. Both go through Quarkus's own security
-  exception mappers, so neither has a problem+json body. That was already true for
-  the existing `@RolesAllowed` denials.
+  caller, 403 for an authenticated one. Both raise the same security exceptions as
+  a failed `@RolesAllowed`, so they get the same problem+json body, with the
+  `WWW-Authenticate` challenge on the 401 (ADR-08).
 - The check runs in the handler chain of the matched resource method. A path that
   matches no resource still gets the existing problem+json 404. Routes outside
   JAX-RS (`/q/health`, `/q/metrics`, the OpenAPI document) are not affected.
@@ -68,8 +68,8 @@ Every endpoint states its protection, with the same access as before.
 `AppConfigResource` carries `@PermitAll` because the frontend fetches it before login.
 
 Each layer has a test that shows it fires. `DenyUnannotatedEndpointsTest` deploys an
-unannotated resource from the test source set and expects 401 anonymously and 403
-with a signed-in user; the same class is the negative case the ArchUnit test checks
+unannotated resource from the test source set and expects a 401 problem anonymously
+and a 403 problem with a signed-in user; the same class is the negative case the ArchUnit test checks
 its rule against. The ArchUnit rule imports production classes only, so that
 fixture does not fail the build.
 

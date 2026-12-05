@@ -3,6 +3,8 @@ package de.ingoschindler.infrastructure.error;
 import de.ingoschindler.demo.adapter.in.rest.DemoItemNotFoundExceptionMapper;
 import de.ingoschindler.demo.domain.DemoItemNotFoundException;
 import de.ingoschindler.infrastructure.web.errors.DatabaseExceptionMapper;
+import de.ingoschindler.infrastructure.web.errors.SecurityExceptionMappers;
+import io.vertx.ext.web.RoutingContext;
 import jakarta.persistence.OptimisticLockException;
 import jakarta.persistence.PersistenceException;
 import org.junit.jupiter.api.AfterEach;
@@ -20,6 +22,7 @@ import java.util.logging.Logger;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.mockito.Mockito.mock;
 
 /**
  * Guards the exception-mapper log-level convention (ADR-14): one record per
@@ -114,6 +117,32 @@ class ExceptionMapperLoggingTest {
         var record = recordFor(DatabaseExceptionMapper.class);
         assertEquals(Level.SEVERE, record.getLevel(), "the ERROR bucket maps to JUL SEVERE");
         assertNotNull(record.getThrown(), "a 500 carries the throwable, which is the whole diagnostic value");
+    }
+
+    @Test
+    void authenticationRequiredLogsAtDebugWithoutAThrowable() {
+        var mapper = new SecurityExceptionMappers();
+
+        try (var response = mapper.unauthorized(mock(RoutingContext.class)).await().indefinitely()) {
+            assertEquals(401, response.getStatus());
+        }
+
+        var record = recordFor(SecurityExceptionMappers.class);
+        assertEquals(Level.FINE, record.getLevel(), "a missing login is a client outcome, the DEBUG bucket");
+        assertNull(record.getThrown(), "a 401 needs no stacktrace");
+    }
+
+    @Test
+    void accessDeniedLogsAtDebugWithoutAThrowable() {
+        var mapper = new SecurityExceptionMappers();
+
+        try (var response = mapper.forbidden()) {
+            assertEquals(403, response.getStatus());
+        }
+
+        var record = recordFor(SecurityExceptionMappers.class);
+        assertEquals(Level.FINE, record.getLevel(), "a missing role is a client outcome, the DEBUG bucket");
+        assertNull(record.getThrown(), "a 403 needs no stacktrace");
     }
 
     LogRecord recordFor(Class<?> mapperClass) {

@@ -171,12 +171,16 @@ class DemoItemsResourceIT {
     @Test
     @TestSecurity(user = OWNER, roles = "user")
     void theArchiveTriggerIsAdminOnly() {
-        given().when().post("/api/demo-items/archive-stale").then().statusCode(403);
+        given().when().post("/api/demo-items/archive-stale").then().statusCode(403)
+                .contentType("application/problem+json").body("type", is("urn:starter:error:forbidden"))
+                .body("status", is(403)).body("instance", containsString("/api/demo-items/archive-stale"));
     }
 
     @Test
     void anonymousCallersAreRejected() {
-        given().when().get("/api/demo-items").then().statusCode(401);
+        given().when().get("/api/demo-items").then().statusCode(401).contentType("application/problem+json")
+                .body("type", is("urn:starter:error:unauthorized")).body("status", is(401))
+                .body("instance", containsString("/api/demo-items"));
     }
 
     private String createItem(String name) {

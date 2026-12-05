@@ -7,6 +7,8 @@ import jakarta.ws.rs.Path;
 import org.junit.jupiter.api.Test;
 
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.endsWith;
+import static org.hamcrest.Matchers.equalTo;
 
 /**
  * Pins the runtime half of ADR-49: a JAX-RS endpoint without a security annotation is denied, not
@@ -18,8 +20,9 @@ import static io.restassured.RestAssured.given;
  * the ArchUnit rule that would reject it only imports production classes. That one class is also
  * the negative case for {@code SecurityAnnotationArchitectureTest}.</p>
  *
- * <p>Only the status is asserted. The denial goes through Quarkus's own security exception mappers,
- * the same as a failed {@code @RolesAllowed}, which answer without a problem+json body.</p>
+ * <p>The denial goes through the same exception mappers as a failed {@code @RolesAllowed}, so the
+ * body is the problem+json of ADR-08. The {@code WWW-Authenticate} challenge is covered by
+ * {@code AuthenticationChallengeTest}, because the suite runs with the OIDC tenant disabled.</p>
  */
 @QuarkusTest
 class DenyUnannotatedEndpointsTest {
@@ -27,14 +30,21 @@ class DenyUnannotatedEndpointsTest {
     static final String PATH = "/test/security/unannotated";
 
     @Test
-    void anonymousCallerIsRejectedWith401() {
-        given().when().get(PATH).then().statusCode(401);
+    void anonymousCallerIsRejectedWith401ProblemDetails() {
+        given().when().get(PATH).then().statusCode(401).contentType("application/problem+json")
+                .body("type", equalTo("urn:starter:error:unauthorized")).body("title", equalTo("Unauthorized"))
+                .body("status", equalTo(401))
+                .body("detail", equalTo("Authentication is required to access this resource."))
+                .body("instance", endsWith(PATH));
     }
 
     @Test
     @TestSecurity(user = "alice", roles = {"user", "admin"})
-    void authenticatedCallerIsRejectedWith403WhateverTheirRoles() {
-        given().when().get(PATH).then().statusCode(403);
+    void authenticatedCallerIsRejectedWith403ProblemDetailsWhateverTheirRoles() {
+        given().when().get(PATH).then().statusCode(403).contentType("application/problem+json")
+                .body("type", equalTo("urn:starter:error:forbidden")).body("title", equalTo("Forbidden"))
+                .body("status", equalTo(403)).body("detail", equalTo("You are not allowed to access this resource."))
+                .body("instance", endsWith(PATH));
     }
 
     /** Deliberately without a security annotation. Do not "fix" it: being unannotated is the test. */
