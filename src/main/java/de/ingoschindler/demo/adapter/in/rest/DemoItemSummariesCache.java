@@ -6,8 +6,10 @@ import de.ingoschindler.demo.application.port.in.DemoItemQueryPort;
 import io.quarkus.cache.CacheKey;
 import io.quarkus.cache.CacheResult;
 import jakarta.enterprise.context.ApplicationScoped;
+import de.ingoschindler.kernel.hash.Sha256;
 import jakarta.inject.Inject;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
@@ -79,12 +81,24 @@ public class DemoItemSummariesCache {
     }
 
     /**
-     * Content hash plus item count. Moves exactly when the payload moves, which is
-     * what makes it usable as an {@code ETag}: any field edit changes the hash, any
-     * add or remove changes the count.
+     * SHA-256 over a canonical form of the payload. Moves exactly when the payload
+     * moves, which is what makes it usable as an {@code ETag}.
+     *
+     * <p>Not {@code List.hashCode()}: 32 bits collide, and here a collision is a
+     * false 304, a client told "nothing changed" when something did. "Aa" and
+     * "BB" already share a {@code String} hash. The canonical form length-prefixes
+     * the free-text name, so no name can imitate a field boundary, and it keeps the
+     * list order, which is part of the payload.</p>
+     *
+     * <p>Package-private for the test that pins the collision case.</p>
      */
-    private static String etagOf(List<DemoItemSummary> items) {
-        return Integer.toHexString(items.hashCode()) + "-" + items.size();
+    static String etagOf(List<DemoItemSummary> items) {
+        StringBuilder canonical = new StringBuilder();
+        for (DemoItemSummary item : items) {
+            canonical.append(item.id()).append('|').append(item.status()).append('|').append(item.hasAttachment())
+                    .append('|').append(item.name().length()).append(':').append(item.name()).append('\n');
+        }
+        return Sha256.hex(canonical.toString().getBytes(StandardCharsets.UTF_8));
     }
 
     /**

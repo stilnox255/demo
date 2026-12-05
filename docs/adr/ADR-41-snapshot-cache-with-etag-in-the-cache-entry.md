@@ -39,8 +39,25 @@ Seven decisions inside this one, each of which has a wrong-but-obvious alternati
 
 **1. The ETag lives in the same cache entry as the payload.** One entry means one
 invalidation. An ETag cached separately from its body is a race with a wrong answer
-at the end of it. The value is a content hash plus an item count, so it moves
-exactly when the payload moves.
+at the end of it. The value is a SHA-256 over a canonical form of the items, so it
+moves exactly when the payload moves.
+
+The first version used `List.hashCode()` plus the item count. That is 32 bits, and a
+collision there is a false 304: the client is told nothing changed when something
+did, and keeps showing stale data with no error anywhere. Collisions are not
+exotic, either: the names `Aa` and `BB` already share a `String` hash. The canonical
+form writes each item's id, status and attachment flag, then the name with its
+length in front, so a name containing the separator cannot pass for two items. It
+keeps the list order, because the order is part of what the client renders.
+
+Changing the ETag format did not need a cache-name bump (decision 3). The snapshot
+record kept its shape, so entries written by the previous version still decode.
+They carry an ETag in the old format, which stays consistent with the payload next
+to it, and all instances read the same shared entry, so they agree on it. Such an
+entry lives until the next write for that owner replaces it, and until then it still
+has the 32-bit weakness; flushing the cache once after the deploy removes them all.
+A client holding an old-format ETag gets one 200 with a new one and is back on 304s
+after that.
 
 **2. The cache bean has exactly one cached method and no internal callers.**
 `@CacheResult` is an interceptor, so a self-call does not pass through the proxy. A
