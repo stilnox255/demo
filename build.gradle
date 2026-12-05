@@ -41,16 +41,16 @@ dependencies {
     implementation 'io.quarkus:quarkus-redis-cache'
     implementation 'io.quarkiverse.amazonservices:quarkus-amazon-s3'
     implementation "software.amazon.awssdk:url-connection-client"
-    testImplementation 'io.quarkus:quarkus-junit5'
-    testImplementation 'io.quarkus:quarkus-junit5-mockito'
+    testImplementation 'io.quarkus:quarkus-junit'
+    testImplementation 'io.quarkus:quarkus-junit-mockito'
     testImplementation 'io.quarkus:quarkus-test-security'
     testImplementation 'io.quarkus:quarkus-jacoco'
     testImplementation 'io.rest-assured:rest-assured'
-    // RestAssured's .as(Dto.class) builds its own Jackson ObjectMapper and only
-    // gets java.time support if this module happens to be on the classpath. The
-    // application itself never uses Jackson (JSON-B), so the module needs
-    // declaring here explicitly rather than riding in transitively by accident.
-    testImplementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310'
+    // RestAssured's .as(Dto.class) builds its own ObjectMapper from whichever
+    // Jackson is on the test classpath. The application itself never uses Jackson
+    // (JSON-B), so it is declared here explicitly rather than riding in
+    // transitively by accident. Jackson 3 handles java.time without an extra module.
+    testImplementation 'tools.jackson.core:jackson-databind'
     testImplementation 'com.tngtech.archunit:archunit-junit5:1.4.1'
     testImplementation 'org.awaitility:awaitility:4.2.2'
 
