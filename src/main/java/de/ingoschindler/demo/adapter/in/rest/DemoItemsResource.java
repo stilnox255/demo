@@ -247,7 +247,7 @@ public class DemoItemsResource {
         var result = downloadAttachment.download(id);
 
         return Response.ok(result.content(), result.contentType()).header("Content-Length", result.size())
-                .header("Content-Disposition", "attachment; filename=\"" + result.fileName() + "\"").build();
+                .header("Content-Disposition", AttachmentDisposition.of(result.fileName())).build();
     }
 
     /**
