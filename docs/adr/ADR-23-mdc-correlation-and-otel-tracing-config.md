@@ -45,8 +45,40 @@ authorization stays where it belongs, on the endpoints that declare it.
 inherited. Propagation is part of the contract with callers, so it should not
 change because a library default changed.
 
-**The exporter is switched off where there is no collector** — development and
-tests. That is an explicit `none`, with the reason next to it, not an omission.
+**The exporter is switched off where there is no collector**, and today that is
+every environment. Development and tests never had one, and neither does the
+deployment: `deploy/` runs no OTLP collector and sets no `OTEL_*` variables, so a
+production exporter would send spans to `localhost:4318` and fail on every batch.
+The setting is one unprofiled `quarkus.otel.traces.exporter=none`, with the reason
+written next to it so it does not read as an omission.
+
+`none` was chosen over `quarkus.otel.traces.enabled=false` on purpose. Since Quarkus
+4 the second one removes the tracer altogether: no spans, so no `traceId` or
+`spanId` in the MDC and no W3C trace context passed on to downstream calls. With
+`none` the spans are still created and still propagated; they are only not shipped
+anywhere. The correlation in the log lines keeps working, and so does a caller's
+trace id arriving in a `traceparent` header.
+
+OpenTelemetry carries traces and nothing else. Quarkus 4 also turns on OTel metrics
+and OTel logs by default; both are off (`quarkus.otel.metrics.enabled=false`,
+`quarkus.otel.logs.enabled=false`), because metrics already reach Prometheus through
+Micrometer and logs already reach the collector over syslog.
+
+**Turning trace export on** needs a rebuild, since the exporter key is fixed at build
+time. It also needs:
+
+- a collector that accepts OTLP, reachable from the backend container, added to
+  `deploy/` like any other service;
+- the endpoint from the environment (ADR-24), through
+  `QUARKUS_OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`. Quarkus 4 defaults to `http/protobuf`
+  on port 4318, not gRPC on 4317, and protocol and port have to match the
+  collector;
+- a sampling rate somebody chose. The Quarkus 4 default is `parentbased_traceidratio`
+  at 10%, where Quarkus 3 sampled everything. Ten percent is a sensible start for
+  real traffic and useless for following one request in a test environment, so set
+  `quarkus.otel.traces.sampler.arg` per environment instead of inheriting it;
+- the `%prod` exporter override and the config-shape test changed in the same
+  commit.
 
 **Structured output goes to the log pipeline, plain text to the console** (ADR-24
 covers how the endpoint is configured). Two sinks, because they have two different
@@ -64,11 +96,26 @@ The MDC filter is a few lines and turns every log line into something joinable.
 The explicit exporter setting is the kind of configuration that only looks
 redundant until an environment without a collector spends a week retrying.
 
+## Alternatives considered
+
+**`quarkus.otel.traces.enabled=false`.** The obvious key for "no tracing", and
+before Quarkus 4 it behaved like `none`. It now turns the tracer off, which costs the
+trace ids in every log line. That is the half of tracing this setup actually uses.
+
+**Leave the exporter on and accept the noise.** That costs a retry loop and a warning
+per failed batch, in an environment where nobody would read the spans anyway.
+
+**Add a collector now.** The real fix if traces are wanted, and a new service with
+its own storage and retention to run. Nothing here reads traces yet, so it waits
+until something does.
+
 ## Consequences
 
-- Both the console format and the exporter settings are pinned by a
-  configuration-shape test, with the reason in each assertion message — so the
+- The console format, the exporter setting and the OTel signal switches are pinned
+  by a configuration-shape test, with the reason in each assertion message, so the
   values cannot drift back silently.
+- Trace ids in production logs are real ids from real spans, but no backend holds
+  those spans. A trace id joins log lines to each other, not to a trace view.
 - The MDC is cleared per request by the filter's own lifecycle. A leaked MDC entry
   attributes one user's id to the next request on that thread, which is a
   privacy bug, so the clearing is not optional.

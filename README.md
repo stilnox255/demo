@@ -167,8 +167,9 @@ that costs nothing.
 **A directory.** `deploy/monitoring/` goes as a unit together with the `prometheus`,
 `grafana` and `postgres-exporter` services; Micrometer keeps filling `/q/metrics` with
 nobody scraping it, which is harmless. `load-test/` needs its `include` line out of
-`settings.gradle` first (ADR-43). Tracing is already off in dev and test
-(`quarkus.otel.traces.exporter=none`) and is one variable in prod.
+`settings.gradle` first (ADR-43). Trace export is already off in every profile
+(`quarkus.otel.traces.exporter=none`); the tracer itself stays on because the log lines
+take their trace ids from it (ADR-23).
 
 **Deletion, for object storage.** The only mechanism whose removal touches code, and the
 only one worth a list:

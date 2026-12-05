@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.util.Properties;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -102,11 +103,20 @@ class JsonConsoleLoggingConfigTest {
     }
 
     @Test
-    void environmentsWithoutACollectorExportNoTraces() {
-        for (String profile : new String[]{"dev", "test"}) {
-            assertEquals("none", applicationProperties.getProperty("%" + profile + ".quarkus.otel.traces.exporter"),
-                    profile + " has no OTLP collector, and an exporter without one retries in the background"
-                            + " forever while logging about it");
+    void noEnvironmentExportsTracesWithoutACollector() {
+        assertEquals("none", applicationProperties.getProperty("quarkus.otel.traces.exporter"),
+                "no environment has an OTLP collector (deploy/ included), and an exporter without one retries in"
+                        + " the background forever while logging about it");
+        for (String profile : new String[]{"dev", "test", "prod"}) {
+            assertNull(applicationProperties.getProperty("%" + profile + ".quarkus.otel.traces.exporter"),
+                    profile + " must not switch an exporter on until a collector exists for it (ADR-23)");
         }
+    }
+
+    @Test
+    void theTracerStaysOnSoTheMdcKeepsItsIds() {
+        assertNull(applicationProperties.getProperty("quarkus.otel.traces.enabled"),
+                "since Quarkus 4, traces.enabled=false removes the tracer: no traceId/spanId in the log lines and"
+                        + " no propagation. Use exporter=none to stop exporting");
     }
 }
