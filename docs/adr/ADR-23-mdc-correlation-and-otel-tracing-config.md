@@ -32,7 +32,8 @@ is a fact worth being able to filter on.
 
 **Authentication is lazy** — `quarkus.http.auth.proactive=false` — and that is what
 makes the filter's job possible rather than harmful. Every path is permit-all at the
-HTTP layer, with `@RolesAllowed` doing the real gating. Under proactive authentication
+HTTP layer, with the security annotation on each endpoint doing the real gating; an
+endpoint without one is denied (ADR-49). Under proactive authentication
 the framework validates any `Authorization` header up front, so a stale or malformed
 token turns a public request into a 401 before it reaches the endpoint; the
 signed-download path, which authorizes by a token in the URL and ignores the header,

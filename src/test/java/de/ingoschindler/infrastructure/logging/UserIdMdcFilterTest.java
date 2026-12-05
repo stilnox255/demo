@@ -3,6 +3,7 @@ package de.ingoschindler.infrastructure.logging;
 import io.quarkus.security.identity.SecurityIdentity;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
+import jakarta.annotation.security.PermitAll;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
@@ -16,6 +17,7 @@ import static org.hamcrest.Matchers.is;
 @QuarkusTest
 class UserIdMdcFilterTest {
 
+    @PermitAll
     @Path("/test/mdc/whoami")
     public static class WhoAmIResource {
 

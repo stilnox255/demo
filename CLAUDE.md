@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Reference implementation of a Java 25 / Quarkus 3.38 stack with a web-component
+Reference implementation of a Java 25 / Quarkus 4.0 stack with a web-component
 frontend. There is no business domain — one demo aggregate exercises every
 mechanism, and the decisions behind them live in `docs/adr/`.
 

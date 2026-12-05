@@ -1,6 +1,7 @@
 package de.ingoschindler.infrastructure.logging;
 
 import io.quarkus.test.junit.QuarkusTest;
+import jakarta.annotation.security.PermitAll;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
@@ -111,6 +112,7 @@ class LoggingFilterTest {
     }
 
     @ApplicationScoped
+    @PermitAll
     @Path("/test/logging")
     @Produces(MediaType.APPLICATION_JSON)
     public static class TestPingResource {

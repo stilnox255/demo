@@ -75,6 +75,11 @@ fields, so the ordering is stated once.
 - `Response.accepted()` for anything asynchronous
 - `ownerId()` from `SecurityIdentity`, never from the request body or a path
   parameter
+- Every endpoint states who may call it: `@RolesAllowed`, `@Authenticated`,
+  `@DenyAll`, or `@PermitAll` for a public one, on the method or its class. An
+  endpoint without one is denied at runtime and fails
+  `SecurityAnnotationArchitectureTest` (ADR-49). Test-only resources under
+  `src/test/java` are deployed in `@QuarkusTest` and need one too.
 - **List endpoints always return a paginated envelope** using `PagedResult<T>` with
   `page` (default 1) and `pageSize` (default 25, max 100). Build it with
   `PagedResult.of(Page<T>, mapper)`, never by assembling `PageMeta` in the resource.

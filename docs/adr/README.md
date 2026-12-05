@@ -43,6 +43,7 @@ the reason the new one looks the way it does.
 | [12](ADR-12-configuration-based-base-url-for-absolute-links.md) | Configuration-Based Base URL for Absolute Links |
 | [13](ADR-13-empty-page-reports-zero-total-pages.md) | An Empty Page Reports Zero Total Pages |
 | [14](ADR-14-rest-exception-mapper-logging-convention.md) | REST Exception Mapper Logging Convention |
+| [49](ADR-49-unannotated-endpoints-are-denied.md) | Unannotated Endpoints Are Denied |
 
 ## Storage
 

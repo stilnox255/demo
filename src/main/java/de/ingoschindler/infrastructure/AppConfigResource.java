@@ -1,5 +1,6 @@
 package de.ingoschindler.infrastructure;
 
+import jakarta.annotation.security.PermitAll;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
@@ -26,6 +27,7 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 @Path("/.well-known/app-config")
 @Produces(MediaType.APPLICATION_JSON)
 @Tag(name = "App Config")
+@PermitAll // fetched before login, public on purpose (ADR-49)
 public class AppConfigResource {
 
     @ConfigProperty(name = "quarkus.oidc.auth-server-url", defaultValue = "http://localhost:8180/realms/starter")

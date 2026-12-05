@@ -1,6 +1,7 @@
 package de.ingoschindler.infrastructure.web.errors;
 
 import io.quarkus.test.junit.QuarkusTest;
+import jakarta.annotation.security.PermitAll;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.ws.rs.ClientErrorException;
@@ -82,6 +83,7 @@ class ExceptionMappersTest {
     }
 
     @ApplicationScoped
+    @PermitAll
     @Path("/test/errors")
     @Produces(MediaType.APPLICATION_JSON)
     public static class TestErrorResource {
